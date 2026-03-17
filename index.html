@@ -1,0 +1,690 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>NaviGo MUJ Campus Guide</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;700;800;900&display=swap" rel="stylesheet">
+    <style>
+        body { font-family: 'Inter', sans-serif; }
+
+        .logo-hover-effect span { display: inline-block; transition: transform 0.3s ease, color 0.3s ease; }
+        .logo-hover-effect:hover .navi  { transform: translateY(-5px); color: #d97706; }
+        .logo-hover-effect:hover .go    { transform: translateY(-3px); color: #1f2937; }
+        .logo-hover-effect:hover .muj   { transform: translateY(-5px); color: #d97706; }
+
+        .nav-link-glow:hover { transform: scale(1.05); background-color: #facc15; color: #000; }
+        .nav-link-glow { transition: transform 0.3s ease, background-color 0.3s ease, color 0.3s ease; }
+
+        .logo-group:hover { transform: scale(1.1); transition: transform 0.3s ease; }
+        .logo-group:hover .logo-text-primary { color: #fcd34d; transition: color 0.3s ease; }
+
+        /* ── Search dropdown ── */
+        #search-dropdown {
+            display: none;
+            position: absolute;
+            top: calc(100% + 8px);
+            left: 0; right: 0;
+            background: #fff;
+            border-radius: 16px;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.35);
+            overflow: hidden;
+            z-index: 100;
+            max-height: 480px;
+            border: 1.5px solid #fde68a;
+        }
+        #search-dropdown.visible { display: block; }
+
+        /* Suggestion chips */
+        #suggestion-chips {
+            padding: 14px 16px 10px;
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+            border-bottom: 1px solid #fef3c7;
+            background: #fefce8;
+        }
+        .chip {
+            background: #fff;
+            border: 1.5px solid #d97706;
+            color: #92400e;
+            padding: 5px 12px;
+            border-radius: 20px;
+            font-size: 12px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.2s;
+            white-space: nowrap;
+            font-family: 'Inter', sans-serif;
+        }
+        .chip:hover { background: #d97706; color: #fff; }
+
+        /* Answer area */
+        #answer-area {
+            padding: 18px 20px;
+            max-height: 360px;
+            overflow-y: auto;
+        }
+        #answer-area::-webkit-scrollbar { width: 4px; }
+        #answer-area::-webkit-scrollbar-thumb { background: #fde68a; border-radius: 4px; }
+
+        /* Loading spinner */
+        .spinner {
+            display: inline-block;
+            width: 20px; height: 20px;
+            border: 3px solid #fde68a;
+            border-top-color: #d97706;
+            border-radius: 50%;
+            animation: spin 0.7s linear infinite;
+            vertical-align: middle;
+            margin-right: 8px;
+        }
+        @keyframes spin { to { transform: rotate(360deg); } }
+
+        /* Answer text */
+        #answer-text {
+            font-size: 14px;
+            line-height: 1.7;
+            color: #1f2937;
+        }
+        #answer-text strong { color: #92400e; }
+        #answer-text a { color: #d97706; text-decoration: underline; }
+
+        /* Map redirect button */
+        #map-redirect {
+            display: none;
+            margin-top: 14px;
+        }
+
+        /* Typing cursor */
+        .cursor {
+            display: inline-block;
+            width: 2px; height: 14px;
+            background: #d97706;
+            margin-left: 2px;
+            vertical-align: middle;
+            animation: blink 0.7s infinite;
+        }
+        @keyframes blink { 0%,100%{opacity:1} 50%{opacity:0} }
+
+        /* Powered-by badge */
+        #powered-by {
+            padding: 8px 16px;
+            background: #f9fafb;
+            border-top: 1px solid #fef3c7;
+            font-size: 10px;
+            color: #9ca3af;
+            text-align: right;
+            font-weight: 600;
+            letter-spacing: 0.5px;
+        }
+    </style>
+</head>
+<body class="bg-gray-100 text-gray-800">
+
+<div class="relative w-full">
+
+    <!-- ══ HEADER ══ -->
+    <header class="bg-yellow-50 shadow-md flex justify-between items-center w-full px-8 py-4 sticky top-0 z-50">
+        <div class="flex items-center space-x-4 -ml-4">
+            <div class="flex items-center space-x-2 cursor-pointer logo-group">
+                <img src="https://lh3.googleusercontent.com/geougc-cs/AB3l90BSfaL2gM8hxlr4htgMjs0pPri00c4cLTlGawd_VTrgpptqqj0WYtsw36I5_c9j_NA-Mzh3jwBK9h2S-c5QLovkqV__NveoGYR19tOlJGe9DMTLTtLvEPN0ytBScc4mdjhkj1mJ0Od_1qJt"
+                     alt="NaviGo Logo" class="h-20 w-20 transition-transform duration-300">
+                <div class="flex flex-col">
+                    <h1 class="text-4xl font-bold text-gray-800 transition-colors duration-300 logo-text-primary">NaviGo</h1>
+                    <span class="text-sm text-gray-500">MUJ and GHS Campus Guide</span>
+                </div>
+            </div>
+        </div>
+        <nav class="flex items-center space-x-6">
+            <a href="map.html"     class="nav-link-glow px-4 py-2 border border-yellow-600 text-yellow-600 rounded-full text-sm font-semibold">Map</a>
+            <a href="https://v1.panoskin.com/?tour=5f1aef29f3c94e38a84263d8"
+                                   class="nav-link-glow px-4 py-2 border border-yellow-600 text-yellow-600 rounded-full text-sm font-semibold">3D</a>
+            <a href="#locations"   class="nav-link-glow px-4 py-2 border border-yellow-600 text-yellow-600 rounded-full text-sm font-semibold">Explore</a>
+            <a href="#footer"      class="nav-link-glow px-4 py-2 border border-yellow-600 text-yellow-600 rounded-full text-sm font-semibold">FAQ</a>
+        </nav>
+    </header>
+
+    <!-- ══ HERO ══ -->
+    <section class="relative bg-yellow-700 text-white flex items-center justify-center p-12 min-h-screen"
+             style="background-image:url('https://websiteupload.s3.ap-south-1.amazonaws.com/2024/05/manipal-uni.jpg');background-size:cover;background-position:center;">
+        <div class="absolute inset-0 bg-yellow-900 opacity-70"></div>
+        <div class="relative z-10 text-center max-w-4xl mx-auto">
+            <h2 class="text-5xl font-extrabold leading-tight">Navigate MUJ Campus with Ease</h2>
+            <p class="mt-4 text-lg">Your intelligent campus companion for Manipal University Jaipur. Find buildings, plan routes, and explore campus facilities effortlessly.</p>
+
+            <!-- ── AI SEARCH BAR ── -->
+            <div class="mt-8 flex justify-center">
+                <div class="relative w-full max-w-2xl" id="search-container">
+
+                    <!-- Input row -->
+                    <div class="flex w-full bg-white rounded-full overflow-hidden shadow-xl">
+                        <input id="search-input" type="text"
+                               placeholder="Ask anything about MUJ — hostels, fees, courses, events…"
+                               class="flex-grow px-6 py-4 text-gray-900 outline-none text-sm"
+                               autocomplete="off">
+                        <button id="search-btn"
+                                onclick="doSearch()"
+                                class="bg-green-500 text-white px-6 py-4 font-semibold hover:bg-green-600 transition-colors duration-200 flex items-center gap-2 text-sm whitespace-nowrap">
+                            <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/>
+                            </svg>
+                            Ask
+                        </button>
+                    </div>
+
+                    <!-- Dropdown -->
+                    <div id="search-dropdown">
+
+                        <!-- Suggested questions -->
+                        <div id="suggestion-chips">
+                            <span style="font-size:11px;font-weight:700;color:#92400e;align-self:center;margin-right:4px;">Try:</span>
+                            <span class="chip" onclick="askChip(this)">What are the hostel fees?</span>
+                            <span class="chip" onclick="askChip(this)">Which courses does MUJ offer?</span>
+                            <span class="chip" onclick="askChip(this)">Where is the medical center?</span>
+                            <span class="chip" onclick="askChip(this)">What clubs are at MUJ?</span>
+                            <span class="chip" onclick="askChip(this)">How do I reach campus?</span>
+                            <span class="chip" onclick="askChip(this)">Is WiFi available in hostels?</span>
+                        </div>
+
+                        <!-- Answer -->
+                        <div id="answer-area">
+                            <div id="answer-text" style="color:#6b7280;font-size:13px;">
+                                Ask me anything about Manipal University Jaipur — admissions, courses, hostel life, clubs, events, or how to get around campus!
+                            </div>
+                            <div id="map-redirect">
+                                <a href="map.html"
+                                   class="inline-flex items-center gap-2 bg-yellow-400 text-gray-900 px-5 py-2 rounded-full text-sm font-bold hover:bg-yellow-500 transition-colors duration-200">
+                                    🗺️ View on Campus Map
+                                </a>
+                            </div>
+                        </div>
+
+                
+                    </div>
+                </div>
+            </div>
+            <!-- end search bar -->
+
+            <!-- Stats -->
+            <div class="mt-10 grid grid-cols-1 md:grid-cols-3 gap-6">
+                <div class="bg-white bg-opacity-20 backdrop-filter backdrop-blur-lg rounded-xl p-4 transition-transform transform hover:scale-105 duration-300">
+                    <p class="text-3xl font-bold">20+</p><p class="text-sm">Buildings</p>
+                </div>
+                <div class="bg-white bg-opacity-20 backdrop-filter backdrop-blur-lg rounded-xl p-4 transition-transform transform hover:scale-105 duration-300">
+                    <p class="text-3xl font-bold">24/7</p><p class="text-sm">Navigation Support</p>
+                </div>
+                <div class="bg-white bg-opacity-20 backdrop-filter backdrop-blur-lg rounded-xl p-4 transition-transform transform hover:scale-105 duration-300">
+                    <p class="text-3xl font-bold">360°</p><p class="text-sm">Map View</p>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- ══ WHY CHOOSE NAVIGO ══ -->
+    <section id="why-choose-us" class="bg-white py-16 px-8">
+        <div class="max-w-6xl mx-auto text-center">
+            <h2 class="text-4xl font-bold">Why Choose NaviGo?</h2>
+            <p class="mt-4 text-lg text-gray-600 max-w-3xl mx-auto">Experience the most comprehensive campus navigation solution designed specifically for MUJ students, faculty, and visitors.</p>
+            <div class="mt-12 grid grid-cols-1 md:grid-cols-2 gap-12">
+                <div class="flex items-start space-x-4">
+                    <div class="flex-shrink-0 bg-yellow-100 p-3 rounded-full text-yellow-600">
+                        <svg xmlns="http://www.w3.org/2000/svg" class="h-8 w-8" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 20l-5-5a10 10 0 1114.142 0L21 20"/>
+                        </svg>
+                    </div>
+                    <div class="text-left">
+                        <h3 class="text-2xl font-bold">Interactive Campus Map</h3>
+                        <p class="mt-2 text-gray-600">Explore MUJ campus with our detailed, interactive map showing all buildings, facilities, and points of interest.</p>
+                    </div>
+                </div>
+                <div class="flex items-start space-x-4">
+                    <div class="flex-shrink-0 bg-yellow-100 p-3 rounded-full text-yellow-600">
+                        <svg xmlns="http://www.w3.org/2000/svg" class="h-8 w-8" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/>
+                        </svg>
+                    </div>
+                    <div class="text-left">
+                        <h3 class="text-2xl font-bold">AI Smart Search</h3>
+                        <p class="mt-2 text-gray-600">Ask anything about MUJ in plain English — our AI assistant answers questions about admissions, courses, hostel life, events, and more.</p>
+                    </div>
+                </div>
+                <div class="flex items-start space-x-4">
+                    <div class="flex-shrink-0 bg-yellow-100 p-3 rounded-full text-yellow-600">
+                        <svg xmlns="http://www.w3.org/2000/svg" class="h-8 w-8" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z"/>
+                        </svg>
+                    </div>
+                    <div class="text-left">
+                        <h3 class="text-2xl font-bold">Route Planning</h3>
+                        <p class="mt-2 text-gray-600">Get walking directions between any two buildings on campus with distance and time estimates — no roads, just campus footpaths.</p>
+                    </div>
+                </div>
+                <div class="flex items-start space-x-4">
+                    <div class="flex-shrink-0 bg-yellow-100 p-3 rounded-full text-yellow-600">
+                        <svg xmlns="http://www.w3.org/2000/svg" class="h-8 w-8" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-6a9 9 0 11-18 0 9 9 0 0118 0z"/>
+                        </svg>
+                    </div>
+                    <div class="text-left">
+                        <h3 class="text-2xl font-bold">360° Virtual Tour</h3>
+                        <p class="mt-2 text-gray-600">Explore MUJ campus virtually with an immersive 360° tour — perfect for prospective students and parents before visiting in person.</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- ══ EXPLORE CAMPUS LOCATIONS ══ -->
+    <section id="locations" class="bg-gray-100 py-16 px-8">
+        <div class="max-w-6xl mx-auto">
+            <h2 class="text-4xl font-bold text-center">Explore Campus Locations</h2>
+            <p class="mt-4 text-lg text-gray-600 text-center max-w-3xl mx-auto">Discover all the facilities and amenities MUJ campus has to offer, organised by category for easy navigation.</p>
+            <div class="mt-12 grid grid-cols-1 lg:grid-cols-2 gap-8">
+
+                <!-- Academic Blocks -->
+                <div class="bg-white p-6 rounded-xl shadow-lg transition-transform transform hover:scale-105 duration-300">
+                    <div class="flex justify-between items-center mb-4">
+                        <div class="flex items-center space-x-4">
+                            <div class="p-3 bg-yellow-100 rounded-lg text-yellow-600">
+                                <svg xmlns="http://www.w3.org/2000/svg" class="h-8 w-8" viewBox="0 0 24 24" fill="currentColor">
+                                    <path d="M12 3L1 9l11 6 9-4.91V17h2V9L12 3zM5 13.18v4L12 21l7-3.82v-4L12 17l-7-3.82z"/>
+                                </svg>
+                            </div>
+                            <h3 class="text-2xl font-bold">Academic Blocks</h3>
+                        </div>
+                        <span class="text-gray-500 text-sm">4 blocks</span>
+                    </div>
+                    <p class="text-sm text-gray-600">Lecture halls, laboratories, and department offices</p>
+                    <ul class="mt-4 text-gray-700 list-disc list-inside">
+                        <li>Academic Block 1 (AB1)</li>
+                        <li>Academic Block 2 (AB2)</li>
+                        <li>Academic Block 3 (AB3)</li>
+                        <li>Administrative Block (Dome)</li>
+                    </ul>
+                    <a href="map.html" class="mt-6 inline-block text-yellow-600 font-semibold hover:underline">View All Locations &rarr;</a>
+                </div>
+
+                <!-- Hostels -->
+                <div class="bg-white p-6 rounded-xl shadow-lg transition-transform transform hover:scale-105 duration-300">
+                    <div class="flex justify-between items-center mb-4">
+                        <div class="flex items-center space-x-4">
+                            <div class="p-3 bg-yellow-100 rounded-lg text-yellow-600">
+                                <svg xmlns="http://www.w3.org/2000/svg" class="h-8 w-8" viewBox="0 0 24 24" fill="currentColor">
+                                    <path d="M12 2L2 12h3v8h6v-6h2v6h6v-8h3L12 2z"/>
+                                </svg>
+                            </div>
+                            <h3 class="text-2xl font-bold">Hostels (GHS)</h3>
+                        </div>
+                        <span class="text-gray-500 text-sm">9 blocks</span>
+                    </div>
+                    <p class="text-sm text-gray-600">Boys (B1–B4) and Girls (G1–G5) residential blocks</p>
+                    <ul class="mt-4 text-gray-700 list-disc list-inside">
+                        <li>Boys Blocks B1, B2, B3, B4</li>
+                        <li>Girls Blocks G1, G2, G3, G4, G5</li>
+                        <li>Guest House</li>
+                        <li>Medical Center (24x7)</li>
+                    </ul>
+                    <a href="map.html" class="mt-6 inline-block text-yellow-600 font-semibold hover:underline">View All Locations &rarr;</a>
+                </div>
+
+                <!-- Dining -->
+                <div class="bg-white p-6 rounded-xl shadow-lg transition-transform transform hover:scale-105 duration-300">
+                    <div class="flex justify-between items-center mb-4">
+                        <div class="flex items-center space-x-4">
+                            <div class="p-3 bg-yellow-100 rounded-lg text-yellow-600">
+                                <svg xmlns="http://www.w3.org/2000/svg" class="h-8 w-8" viewBox="0 0 24 24" fill="currentColor">
+                                    <path d="M21 15v-2h-2v2h-2v-2h-2v2h-2v-2h-2v2h-2v-2H7v2H5c-1.1 0-2 .9-2 2v4h20v-4c0-1.1-.9-2-2-2z"/>
+                                </svg>
+                            </div>
+                            <h3 class="text-2xl font-bold">Dining & Food</h3>
+                        </div>
+                        <span class="text-gray-500 text-sm">4 outlets</span>
+                    </div>
+                    <p class="text-sm text-gray-600">Mess halls, cafeterias and food outlets</p>
+                    <ul class="mt-4 text-gray-700 list-disc list-inside">
+                        <li>Main Cafeteria / Old Mess</li>
+                        <li>New Mess</li>
+                        <li>Café Coffee Day (GHS)</li>
+                        <li>Dominos (GHS)</li>
+                    </ul>
+                    <a href="map.html" class="mt-6 inline-block text-yellow-600 font-semibold hover:underline">View All Locations &rarr;</a>
+                </div>
+
+                <!-- Sports -->
+                <div class="bg-white p-6 rounded-xl shadow-lg transition-transform transform hover:scale-105 duration-300">
+                    <div class="flex justify-between items-center mb-4">
+                        <div class="flex items-center space-x-4">
+                            <div class="p-3 bg-yellow-100 rounded-lg text-yellow-600">
+                                <svg xmlns="http://www.w3.org/2000/svg" class="h-8 w-8" viewBox="0 0 24 24" fill="currentColor">
+                                    <path d="M12 2c-3.31 0-6 2.69-6 6s2.69 6 6 6 6-2.69 6-6-2.69-6-6-6zm0 10c-1.1 0-2-.9-2-2s.9-2 2-2 2 .9 2 2-.9 2-2 2zm-8 4v2c0 1.1.9 2 2 2h12c1.1 0 2-.9 2-2v-2H4z"/>
+                                </svg>
+                            </div>
+                            <h3 class="text-2xl font-bold">Sports & Recreation</h3>
+                        </div>
+                        <span class="text-gray-500 text-sm">5 facilities</span>
+                    </div>
+                    <p class="text-sm text-gray-600">Grounds, courts and recreational facilities</p>
+                    <ul class="mt-4 text-gray-700 list-disc list-inside">
+                        <li>Cricket / Football Ground</li>
+                        <li>Basketball Courts</li>
+                        <li>Tennis & Badminton Courts</li>
+                        <li>Gymnasium (GHS)</li>
+                    </ul>
+                    <a href="map.html" class="mt-6 inline-block text-yellow-600 font-semibold hover:underline">View All Locations &rarr;</a>
+                </div>
+
+            </div>
+        </div>
+    </section>
+
+    <!-- ══ FOOTER ══ -->
+    <footer id="footer" class="bg-gray-900 text-gray-300 py-12 px-8">
+        <div class="max-w-6xl mx-auto grid grid-cols-1 md:grid-cols-4 gap-8">
+            <div>
+                <div class="flex items-center space-x-2">
+                    <img src="https://lh3.googleusercontent.com/geougc-cs/AB3l90BSfaL2gM8hxlr4htgMjs0pPri00c4cLTlGawd_VTrgpptqqj0WYtsw36I5_c9j_NA-Mzh3jwBK9h2S-c5QLovkqV__NveoGYR19tOlJGe9DMTLTtLvEPN0ytBScc4mdjhkj1mJ0Od_1qJt"
+                         alt="NaviGo Logo" class="h-8 w-8 rounded-full">
+                    <h3 class="text-2xl font-bold text-white">NaviGo</h3>
+                </div>
+                <p class="mt-2 text-sm">Your intelligent campus companion for navigating Manipal University Jaipur with ease and efficiency.</p>
+                <div class="mt-4 flex space-x-4">
+                    <a href="https://www.instagram.com/jaipurmanipal/?hl=en" class="text-gray-400 hover:text-white transition-colors duration-200">
+                        <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6" viewBox="0 0 24 24" fill="currentColor">
+                            <path d="M12 2.163c3.204 0 3.584.012 4.85.07 1.474.067 2.457.309 3.01.523.565.228.988.498 1.488.998s.77.923.998 1.488c.214.553.456 1.536.523 3.01.058 1.266.07 1.647.07 4.85s-.012 3.584-.07 4.85c-.067 1.474-.309 2.457-.523 3.01-.228.565-.498.988-.998 1.488s-.923.77-1.488.998c-.553.214-1.536.456-3.01.523-1.266.058-1.647.07-4.85.07zm0-2.163c-3.268 0-3.693.012-4.996.07-1.643.075-2.738.322-3.695.698-1.025.41-1.84.97-2.798 1.928s-1.518 1.773-1.928 2.798c-.376.957-.623 2.052-.698 3.695-.058 1.303-.07 1.728-.07 4.996s.012 3.693.07 4.996c.075 1.643.322 2.738.698 3.695.41 1.025.97 1.84 1.928 2.798s1.773 1.518 2.798 1.928c.957.376 2.052.623 3.695.698 1.303.058 1.728.07 4.996.07s3.693-.012 4.996-.07c1.643-.075 2.738-.322 3.695-.698 1.025-.41 1.84-.97 2.798-1.928s1.518-1.773 1.928-2.798c.376-.957.623-2.052.698-3.695.058-1.303.07-1.728.07-4.996s-.012-3.693-.07-4.996c-.075-1.643-.322-2.738-.698-3.695-.41-1.025-.97-1.84-1.928-2.798s-1.773-1.518-2.798-1.928c-.957-.376-2.052-.623-3.695-.698-1.303-.058-1.728-.07-4.996-.07zM12 6.865c-2.825 0-5.135 2.31-5.135 5.135s2.31 5.135 5.135 5.135 5.135-2.31 5.135-5.135-2.31-5.135-5.135-5.135zm0 8.293c-1.748 0-3.158-1.41-3.158-3.158s1.41-3.158 3.158-3.158 3.158 1.41 3.158 3.158-1.41 3.158-3.158 3.158zm4.331-5.107c-.45 0-.814.364-.814.814s.364.814.814.814.814-.364.814-.814-.364-.814-.814-.814z"/>
+                        </svg>
+                    </a>
+                    <a href="https://in.linkedin.com/school/manipal-university-jaipur/people" class="text-gray-400 hover:text-white transition-colors duration-200">
+                        <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6" viewBox="0 0 24 24" fill="currentColor">
+                            <path d="M19 0h-14c-2.761 0-5 2.239-5 5v14c0 2.761 2.239 5 5 5h14c2.762 0 5-2.239 5-5v-14c0-2.761-2.238-5-5-5zm-11 19h-3v-11h3v11zm-1.5-12.268c-.966 0-1.75-.79-1.75-1.763s.784-1.763 1.75-1.763 1.75.79 1.75 1.763-.783 1.763-1.75 1.763zm13.5 12.268h-3v-5.604c0-3.368-4-3.113-4 0v5.604h-3v-11h3v1.765c1.396-2.586 7-2.793 7 2.476v6.759z"/>
+                        </svg>
+                    </a>
+                    <a href="https://jaipur.manipal.edu/" class="text-gray-400 hover:text-white transition-colors duration-200">
+                        <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6" viewBox="0 0 24 24" fill="currentColor">
+                            <path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-1 17.93c-3.95-.49-7-3.85-7-7.93 0-.62.08-1.21.21-1.79L9 15v1c0 1.1.9 2 2 2v1.93zm6.9-2.54c-.26-.81-1-1.39-1.9-1.39h-1v-3c0-.55-.45-1-1-1H8v-2h2c.55 0 1-.45 1-1V7h2c1.1 0 2-.9 2-2v-.41c2.93 1.19 5 4.06 5 7.41 0 2.08-.8 3.97-2.1 5.39z"/>
+                        </svg>
+                    </a>
+                </div>
+            </div>
+
+            <div>
+                <h4 class="text-xl font-semibold text-white">Quick Links</h4>
+                <ul class="mt-4 space-y-2">
+                    <li><a href="map.html"   class="hover:text-white transition-colors duration-200">Campus Map</a></li>
+                    <li><a href="#locations" class="hover:text-white transition-colors duration-200">All Locations</a></li>
+                    <li><a href="map.html"   class="hover:text-white transition-colors duration-200">Get Directions</a></li>
+                    <li><a href="https://v1.panoskin.com/?tour=5f1aef29f3c94e38a84263d8"
+                                            class="hover:text-white transition-colors duration-200">3D Virtual Tour</a></li>
+                    <li><a href="https://jaipur.manipal.edu/" class="hover:text-white transition-colors duration-200">MUJ Official Site</a></li>
+                </ul>
+            </div>
+
+            <div>
+                <h4 class="text-xl font-semibold text-white">Contact Us</h4>
+                <ul class="mt-4 space-y-2 text-sm">
+                    <li class="flex items-start space-x-2">
+                        <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5 flex-shrink-0 mt-0.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z"/>
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 11a3 3 0 11-6 0 3 3 0 016 0z"/>
+                        </svg>
+                        <span>Manipal University Jaipur, Dehmi-Kalan, Jaipur, Rajasthan</span>
+                    </li>
+                    <li class="flex items-center space-x-2">
+                        <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5 flex-shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 5a2 2 0 012-2h3.5l1.5 5.5-3 1.5c.3 1.2.9 2.3 1.8 3.2s2 1.5 3.2 1.8l1.5-3 5.5 1.5V19a2 2 0 01-2 2h-12a2 2 0 01-2-2v-12z"/>
+                        </svg>
+                        <span>+91 879 701 8976</span>
+                    </li>
+                    <li class="flex items-center space-x-2">
+                        <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5 flex-shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 8l7.89 5.26a2 2 0 002.22 0L21 8M5 19h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z"/>
+                        </svg>
+                        <span><a href="/cdn-cgi/l/email-protection" class="__cf_email__" data-cfemail="610f001708060e210c140b4f0405144f080f">[email&#160;protected]</a></span>
+                    </li>
+                </ul>
+            </div>
+
+            <div>
+                <h4 class="text-xl font-semibold text-white">Stay Updated</h4>
+                <p class="mt-4 text-sm">Subscribe to our newsletter for the latest updates.</p>
+                <div class="mt-4 flex">
+                    <input type="email" placeholder="Your email"
+                           class="flex-grow p-2 rounded-l-md text-gray-900 border-none outline-none">
+                    <button class="bg-yellow-600 text-white px-4 py-2 rounded-r-md font-semibold hover:bg-yellow-700 transition-colors duration-200">
+                        Subscribe
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <div class="mt-8 text-center text-sm">
+            © 2025 NaviGo – MUJ Campus Guide. Built for Turing Sapiens Hackathon.
+        </div>
+        <div class="mt-2 text-center text-xs">
+            <a href="#" class="hover:underline">Privacy Policy</a> |
+            <a href="#" class="hover:underline">Terms of Service</a> |
+            <a href="#" class="hover:underline">Contact</a>
+        </div>
+    </footer>
+
+</div><!-- end main container -->
+
+<!-- ══ SMART FAQ SEARCH SCRIPT ══ -->
+<script>
+  var searchInput    = document.getElementById('search-input');
+  var searchDropdown = document.getElementById('search-dropdown');
+  var answerText     = document.getElementById('answer-text');
+  var mapRedirect    = document.getElementById('map-redirect');
+
+  var KB = [
+    {
+      keywords: ['admission','apply','eligibility','how to join','entrance','jee','mujet','application'],
+      answer: `<strong>Admissions at MUJ</strong><br><br>MUJ offers admissions through:<ul style="margin:8px 0 0 18px"><li>JEE Main score (for B.Tech)</li><li>MU-OET / MUJET entrance test</li><li>Direct merit-based admission for some programs</li><li>Management quota seats</li></ul><br>Applications open Jan–April each year. Visit <a href="https://jaipur.manipal.edu" target="_blank" style="color:#d97706">jaipur.manipal.edu</a> for the portal.`,
+      showMap: false
+    },
+    {
+      keywords: ['fee','fees','tuition','cost','charges','semester fee','annual fee','how much'],
+      answer: `<strong>Fee Structure at MUJ</strong><br><br>Approximate annual fees:<ul style="margin:8px 0 0 18px"><li>B.Tech: ₹1.8L – ₹2.2L/year</li><li>MBA: ₹2.5L – ₹3L/year</li><li>B.Des / B.Arch: ₹2L – ₹2.5L/year</li><li>BCA / BBA / B.Com: ₹80K – ₹1.2L/year</li><li>LLB: ₹90K – ₹1.2L/year</li></ul><br>Hostel charges are separate (~₹80K–₹1.1L/year). Check <a href="https://jaipur.manipal.edu" target="_blank" style="color:#d97706">jaipur.manipal.edu</a> for exact figures.`,
+      showMap: false
+    },
+    {
+      keywords: ['scholarship','merit','financial aid','discount','waiver'],
+      answer: `<strong>Scholarships at MUJ</strong><br><br><ul style="margin:8px 0 0 18px"><li><strong>Merit Scholarship</strong> – up to 100% tuition waiver for top JEE/MU-OET ranks</li><li><strong>Sports Quota</strong> – fee concession for national/state level athletes</li><li><strong>Sibling Discount</strong> – if a sibling is already enrolled</li><li><strong>Government Schemes</strong> – SC/ST/OBC scholarships via state portals</li></ul>`,
+      showMap: false
+    },
+    {
+      keywords: ['course','courses','program','programmes','branch','department','what does muj offer','subjects'],
+      answer: `<strong>Programs at MUJ</strong><br><br><ul style="margin:8px 0 0 18px"><li>🔧 <strong>Engineering</strong> – CSE, ECE, ME, Civil, AI/ML, Cybersecurity</li><li>💼 <strong>Management</strong> – BBA, MBA, MBA-Analytics</li><li>⚖️ <strong>Law</strong> – BA LLB, BBA LLB, LLM</li><li>🎨 <strong>Design</strong> – B.Des (Fashion, Product, Graphic, Interior)</li><li>💻 <strong>Computing</strong> – BCA, MCA</li><li>🏛️ <strong>Architecture</strong> – B.Arch, M.Arch</li><li>🔬 <strong>Sciences</strong> – B.Sc, M.Sc</li></ul>`,
+      showMap: false
+    },
+    {
+      keywords: ['cse','computer science','it','software','coding','programming','ai','machine learning','data science'],
+      answer: `<strong>Computer Science at MUJ</strong><br><br><ul style="margin:8px 0 0 18px"><li>B.Tech CSE (Core)</li><li>B.Tech CSE – AI & Machine Learning</li><li>B.Tech CSE – Cybersecurity</li><li>B.Tech CSE – Data Science</li><li>BCA & MCA</li></ul><br>Classes held in <strong>AB1, AB2 and AB3</strong>. Find them on the NaviGo campus map.`,
+      showMap: true
+    },
+    {
+      keywords: ['mba','management','bba','business','cat','mat'],
+      answer: `<strong>Management Programs at MUJ</strong><br><br><ul style="margin:8px 0 0 18px"><li>BBA – 3 years, General Management</li><li>MBA – 2 years (Marketing, Finance, HR, Analytics)</li><li>MBA – Business Analytics</li></ul><br>MBA admission via CAT / MAT / MU-OET. The management block is near AB1 — find it on the NaviGo campus map.`,
+      showMap: true
+    },
+    {
+      keywords: ['law','llb','legal','court','moot'],
+      answer: `<strong>Law Programs at MUJ</strong><br><br><ul style="margin:8px 0 0 18px"><li>BA LLB (Hons) – 5 years</li><li>BBA LLB (Hons) – 5 years</li><li>LLM – 1 year PG</li></ul><br>The Faculty of Arts & Law Library has 2000+ law books and a moot court facility. Find it on the NaviGo campus map.`,
+      showMap: true
+    },
+    {
+      keywords: ['hostel','accommodation','room','stay','ghs','residential','living','boys block','girls block','b1','b2','b3','b4','g1','g2','g3','g4','g5'],
+      answer: `<strong>Hostels at MUJ (GHS Campus)</strong><br><br>Connected to the academic campus via a <strong>pedestrian underpass</strong> under NH-8.<br><ul style="margin:8px 0 0 18px"><li>🏠 <strong>Boys Blocks:</strong> B1, B2, B3, B4 – AC rooms</li><li>🏠 <strong>Girls Blocks:</strong> G1, G2, G3, G4, G5 – AC, CCTV, flap barriers</li><li>24x7 security & resident doctor</li><li>Gym, Dominos, CCD, ATM, laundry, salon</li></ul><br>Find all hostel blocks on the NaviGo campus map.`,
+      showMap: true
+    },
+    {
+      keywords: ['hostel fee','hostel cost','hostel charges','room rent'],
+      answer: `<strong>Hostel Fees at MUJ</strong><br><br><ul style="margin:8px 0 0 18px"><li>AC Double Occupancy: ₹80,000 – ₹95,000/year</li><li>AC Single Occupancy: ₹1,00,000 – ₹1,10,000/year</li></ul><br>Mess charges are separate (~₹45,000–₹55,000/year for 3 meals). Contact the hostel office at GHS for the current rate card.`,
+      showMap: false
+    },
+    {
+      keywords: ['wifi','internet','network','connectivity','broadband'],
+      answer: `<strong>WiFi & Internet at MUJ</strong><br><br>Yes! MUJ has campus-wide WiFi:<ul style="margin:8px 0 0 18px"><li>All academic blocks (AB1, AB2, AB3)</li><li>All hostel rooms (B1–B4, G1–G5)</li><li>Library, cafeteria, common areas</li></ul><br>Login credentials are provided at the time of admission/hostel check-in.`,
+      showMap: false
+    },
+    {
+      keywords: ['mess','food','canteen','cafeteria','eat','dining','lunch','dinner','breakfast','dominos','ccd','coffee'],
+      answer: `<strong>Food & Dining at MUJ</strong><br><br><ul style="margin:8px 0 0 18px"><li>🍽️ <strong>Main Cafeteria / Old Mess</strong> – Indian, Chinese, street food (subsidised)</li><li>🍽️ <strong>New Mess</strong> – additional dining for hostel students</li><li>☕ <strong>Café Coffee Day</strong> – inside GHS hostel</li><li>🍕 <strong>Dominos</strong> – inside GHS hostel</li><li>🥤 24x7 vending machines in hostel blocks</li></ul><br>Find all dining spots on the NaviGo campus map.`,
+      showMap: true
+    },
+    {
+      keywords: ['library','central library','books','study','reading room'],
+      answer: `<strong>Central Library – MUJ</strong><br><br><ul style="margin:8px 0 0 18px"><li>2319 sq.m | <strong>700 seats</strong></li><li>45 computers with internet</li><li>e-Granthalaya digital catalogue</li><li>Separate Law Library and Design Library</li><li>Quiet study zones & group discussion rooms</li></ul><br>Find the library on the NaviGo campus map.`,
+      showMap: true
+    },
+    {
+      keywords: ['medical','doctor','hospital','health','sick','ambulance','clinic','medicine','pharmacy'],
+      answer: `<strong>Medical Center – MUJ</strong><br><br>24x7 Medical Center inside GHS hostel campus:<ul style="margin:8px 0 0 18px"><li>Resident doctors round the clock</li><li>Ambulance on standby</li><li>In-house pharmacy</li><li>Tie-up with <strong>Manipal Hospital Jaipur</strong></li></ul><br>Find the Medical Center on the NaviGo campus map.`,
+      showMap: true
+    },
+    {
+      keywords: ['gym','gymnasium','fitness','workout','exercise'],
+      answer: `<strong>Gymnasium – MUJ (GHS)</strong><br><br>Well-equipped gym inside the GHS hostel complex:<ul style="margin:8px 0 0 18px"><li>Free weights, cardio, resistance equipment</li><li>Dedicated coach/trainer</li><li>Open to all hostel residents</li></ul><br>Find the Gym on the NaviGo campus map.`,
+      showMap: true
+    },
+    {
+      keywords: ['sports','cricket','football','basketball','tennis','badminton','ground','court','play'],
+      answer: `<strong>Sports Facilities at MUJ</strong><br><br><ul style="margin:8px 0 0 18px"><li>🏏 Cricket / Football multipurpose ground</li><li>🏀 Basketball courts (outdoor)</li><li>🎾 Tennis & Badminton courts</li><li>🏋️ Gymnasium (GHS)</li><li>Table tennis, squash</li></ul><br>All sports facilities are on the NaviGo campus map.`,
+      showMap: true
+    },
+    {
+      keywords: ['atm','bank','money','cash','withdraw'],
+      answer: `<strong>ATM on Campus</strong><br><br>There is an <strong>SBI ATM</strong> near the academic blocks and another inside the GHS hostel campus. Find the ATM on the NaviGo campus map.`,
+      showMap: true
+    },
+    {
+      keywords: ['gate','main gate','entrance','entry','exit','security'],
+      answer: `<strong>Campus Gates</strong><br><br><ul style="margin:8px 0 0 18px"><li>🚪 <strong>Main Gate</strong> – Primary entrance near GVK Toll Plaza, NH-8</li><li>🚶 <strong>Pedestrian Underpass</strong> – Connects academic to GHS hostel campus under NH-8</li><li>🅿️ <strong>Visitor Parking</strong> – Near the main gate</li></ul><br>Find all entry points on the NaviGo campus map.`,
+      showMap: true
+    },
+    {
+      keywords: ['how to reach','reach','directions','route to muj','address','jaipur','nh8','highway','from jaipur','from airport','from station'],
+      answer: `<strong>How to Reach MUJ</strong><br><br><strong>Address:</strong> Dehmi Kalan, Near GVK Toll Plaza, Jaipur–Ajmer Expressway (NH-8), Rajasthan 303007<br><ul style="margin:8px 0 0 18px"><li>✈️ Jaipur Airport → ~35 km (~45 min)</li><li>🚉 Jaipur Railway Station → ~25 km (~40 min)</li><li>🚌 Bus from Sindhi Camp → get off at GVK Toll Plaza</li><li>🚗 Cab/Car → exit NH-8 at GVK Toll Plaza</li></ul>`,
+      showMap: false
+    },
+    {
+      keywords: ['parking','park','vehicle','bike','car','two wheeler'],
+      answer: `<strong>Parking at MUJ</strong><br><br><ul style="margin:8px 0 0 18px"><li>🅿️ <strong>Visitor Parking</strong> – Near main gate</li><li>🏍️ <strong>Student Parking</strong> – Two-wheeler & four-wheeler inside campus</li></ul><br>Find parking on the NaviGo campus map.`,
+      showMap: true
+    },
+    {
+      keywords: ['dome','admin','administrative','registrar','office','vc','vice chancellor'],
+      answer: `<strong>Administrative Block (Dome)</strong><br><br>The iconic <strong>dome-shaped building</strong> houses:<ul style="margin:8px 0 0 18px"><li>Registrar's office</li><li>Vice Chancellor's office</li><li>Admissions & student affairs</li><li>Finance & accounts</li></ul><br>Find the Admin Dome on the NaviGo campus map.`,
+      showMap: true
+    },
+    {
+      keywords: ['auditorium','seminar','conference','hall','audi'],
+      answer: `<strong>Auditorium – MUJ</strong><br><br>MUJ has a <strong>385-seat auditorium</strong> near AB3:<ul style="margin:8px 0 0 18px"><li>State-of-the-art AV setup</li><li>Multiple seminar & conference halls in academic blocks</li><li>Used for TechTatva, Revels, placements, guest lectures</li></ul><br>Find the Auditorium on the NaviGo campus map.`,
+      showMap: true
+    },
+    {
+      keywords: ['underpass','tunnel','cross','nh8','highway cross','how to go hostel','connect'],
+      answer: `<strong>Pedestrian Underpass</strong><br><br>The <strong>Pedestrian Underpass</strong> is the safest way to travel between the academic campus and GHS hostels — it goes <em>under</em> NH-8 so you never cross the highway. Open 24x7 with lighting & security. Find it on the NaviGo campus map.`,
+      showMap: true
+    },
+    {
+      keywords: ['club','clubs','society','societies','student activity','extra curricular'],
+      answer: `<strong>Student Clubs at MUJ (50+)</strong><br><br><ul style="margin:8px 0 0 18px"><li>💻 <strong>Tech:</strong> Coding Club, Robotics, Cybersecurity, AI/ML</li><li>🎨 <strong>Creative:</strong> Design, Photography, Film Society, Fine Arts</li><li>🎭 <strong>Cultural:</strong> Dance, Music, Drama, Literary Club</li><li>⚽ <strong>Sports:</strong> Cricket, Football, Basketball, Chess</li><li>🌱 <strong>Social:</strong> NSS, NCC, Rotaract, E-Cell</li><li>📻 <strong>Radio Manipal 90.8 FM</strong> – student-run radio!</li></ul>`,
+      showMap: false
+    },
+    {
+      keywords: ['fest','festival','event','techtatva','revels','cultural fest','tech fest'],
+      answer: `<strong>Fests & Events at MUJ</strong><br><br><ul style="margin:8px 0 0 18px"><li>🔧 <strong>TechTatva</strong> – Annual tech fest: hackathons, robotics, coding</li><li>🎉 <strong>Revels</strong> – Cultural fest: performances, celebrity nights</li><li>⚖️ <strong>Lex Fest</strong> – Law school moot court & debates</li><li>🎨 <strong>Designite</strong> – Design school creative showcase</li><li>💼 <strong>Confluence</strong> – Management B-plan competition</li></ul>`,
+      showMap: false
+    },
+    {
+      keywords: ['radio','fm','90.8','radio manipal'],
+      answer: `<strong>Radio Manipal 90.8 FM</strong><br><br>MUJ's own <strong>student-run radio station</strong>!<ul style="margin:8px 0 0 18px"><li>Music, campus news, talk shows</li><li>Open to all students to join as RJs & producers</li><li>Located near AB1</li></ul><br>Find Radio Manipal on the NaviGo campus map.`,
+      showMap: true
+    },
+    {
+      keywords: ['placement','job','internship','recruit','hiring','package','lpa','salary','company'],
+      answer: `<strong>Placements at MUJ</strong><br><br><ul style="margin:8px 0 0 18px"><li>Top recruiters: TCS, Infosys, Wipro, Accenture, HDFC, Deloitte & more</li><li>Avg B.Tech CSE package: ₹5–8 LPA</li><li>Highest package: 40+ LPA</li><li>Dedicated Career Development Centre (CDC)</li><li>Internship programmes year-round</li></ul>`,
+      showMap: false
+    },
+    {
+      keywords: ['about muj','what is muj','manipal university jaipur','about manipal','history','naac','ranking'],
+      answer: `<strong>About Manipal University Jaipur</strong><br><br>MUJ is a private deemed university (est. 2011), part of the <strong>Manipal Education Group</strong>.<ul style="margin:8px 0 0 18px"><li>📍 Jaipur–Ajmer Expressway, Rajasthan</li><li>🏛️ 122-acre residential campus</li><li>👨‍🎓 15,000+ students, 700+ faculty</li><li>🏆 NAAC accredited, NIRF ranked, IGBC Award winner</li><li>200+ programs across 14 schools</li></ul>`,
+      showMap: false
+    },
+    {
+      keywords: ['contact','phone','number','email','helpline','call'],
+      answer: `<strong>Contact MUJ</strong><br><br><ul style="margin:8px 0 0 18px"><li>📞 <strong>Phone:</strong> +91 879 701 8976</li><li>🌐 <strong>Website:</strong> <a href="https://jaipur.manipal.edu" target="_blank" style="color:#d97706">jaipur.manipal.edu</a></li><li>📍 Dehmi Kalan, Jaipur–Ajmer Expressway, Rajasthan 303007</li><li>📱 Instagram: <a href="https://www.instagram.com/jaipurmanipal/" target="_blank" style="color:#d97706">@jaipurmanipal</a></li></ul>`,
+      showMap: false
+    }
+  ];
+
+  function scoreEntry(entry, q) {
+    var lower = q.toLowerCase();
+    var score = 0;
+    entry.keywords.forEach(function(kw) {
+      if (lower.includes(kw)) score += kw.split(' ').length;
+    });
+    return score;
+  }
+
+  function findBestMatch(q) {
+    var best = null, bestScore = 0;
+    KB.forEach(function(entry) {
+      var s = scoreEntry(entry, q);
+      if (s > bestScore) { bestScore = s; best = entry; }
+    });
+    return bestScore > 0 ? best : null;
+  }
+
+  var locationKeywords = ['where','location','find','map','directions','route','library','hostel',
+    'mess','cafeteria','gate','medical','gym','auditorium','block','ab1','ab2','ab3','dome',
+    'cricket','basketball','tennis','atm','parking','underpass'];
+  function shouldShowMap(q) {
+    return locationKeywords.some(function(k){ return q.toLowerCase().includes(k); });
+  }
+
+  searchInput.addEventListener('focus', function() {
+    searchDropdown.classList.add('visible');
+  });
+  document.addEventListener('click', function(e) {
+    if (!document.getElementById('search-container').contains(e.target)) {
+      searchDropdown.classList.remove('visible');
+    }
+  });
+  searchInput.addEventListener('keydown', function(e) {
+    if (e.key === 'Enter') doSearch();
+  });
+  searchInput.addEventListener('input', function() {
+    if (this.value.trim().length > 2) doSearch();
+  });
+
+  function askChip(el) {
+    searchInput.value = el.textContent;
+    doSearch();
+  }
+
+  function doSearch() {
+    var q = searchInput.value.trim();
+    if (!q) return;
+    searchDropdown.classList.add('visible');
+    mapRedirect.style.display = 'none';
+
+    var match = findBestMatch(q);
+    if (match) {
+      answerText.innerHTML = match.answer;
+      if (match.showMap || shouldShowMap(q)) mapRedirect.style.display = 'block';
+    } else {
+      answerText.innerHTML = `<span style="color:#92400e">🤔 I don't have a specific answer for that yet.</span><br><br>
+        Try: <strong>hostel fees, courses, admissions, sports, dining, clubs, events, how to reach campus</strong>,
+        or locations like the library, medical center, or auditorium.<br><br>
+        For more info: <a href="https://jaipur.manipal.edu" target="_blank" style="color:#d97706">jaipur.manipal.edu</a>`;
+    }
+  }
+</script>
+
+</body>
+</html>

@@ -1,0 +1,491 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>NaviGo – MUJ Campus Map</title>
+
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800;900&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://unpkg.com/leaflet/dist/leaflet.css" />
+
+  <style>
+    *, *::before, *::after { box-sizing: border-box; }
+    html, body { height: 100%; margin: 0; padding: 0; font-family: 'Inter', sans-serif; }
+
+    .nav-link-glow { transition: transform 0.3s ease, background-color 0.3s ease, color 0.3s ease; }
+    .nav-link-glow:hover { transform: scale(1.05); background-color: #facc15; color: #000; }
+    .logo-group { transition: transform 0.3s ease; cursor: pointer; }
+    .logo-group:hover { transform: scale(1.05); }
+    .logo-group:hover .logo-text-primary { color: #fcd34d; }
+
+    #map-wrap { display: flex; height: calc(100vh - 64px); overflow: hidden; }
+
+    /* ── Sidebar ── */
+    #sidebar {
+      width: 300px; min-width: 300px;
+      background: #fefce8;
+      border-right: 2px solid #fde68a;
+      display: flex; flex-direction: column;
+      overflow: hidden;
+    }
+
+    /* ── Route box ── */
+    #route-box {
+      background: #1f2937;
+      padding: 14px 16px 16px;
+      border-bottom: 3px solid #d97706;
+      flex-shrink: 0;
+    }
+    .rbox-title {
+      font-size: 12px; font-weight: 800;
+      text-transform: uppercase; letter-spacing: 1.2px;
+      color: #facc15; margin-bottom: 10px;
+    }
+    #route-box label {
+      display: block; font-size: 10px; font-weight: 700;
+      color: #9ca3af; text-transform: uppercase;
+      letter-spacing: 0.8px; margin-bottom: 3px;
+    }
+    #route-box select {
+      width: 100%; padding: 7px 10px; border-radius: 7px;
+      border: 1.5px solid #d97706; font-size: 12px;
+      font-family: 'Inter', sans-serif; background: #fff;
+      color: #1f2937; margin-bottom: 9px; outline: none; cursor: pointer;
+    }
+    #route-box select:focus { border-color: #facc15; }
+    .rbtn {
+      width: 100%; padding: 8px 12px; border-radius: 8px; border: none;
+      font-size: 12px; font-weight: 700; cursor: pointer;
+      font-family: 'Inter', sans-serif; transition: all 0.2s; margin-bottom: 6px;
+    }
+    .rbtn:last-of-type { margin-bottom: 0; }
+    .rbtn-go    { background: #d97706; color: #fff; }
+    .rbtn-go:hover { background: #b45309; }
+    .rbtn-clear { background: #374151; color: #d1d5db; }
+    .rbtn-clear:hover { background: #4b5563; }
+
+    #route-result {
+      display: none;
+      margin-top: 10px;
+      background: #111827;
+      border: 1.5px solid #d97706;
+      border-radius: 8px;
+      padding: 10px 12px;
+      font-size: 12px;
+      color: #f3f4f6;
+      line-height: 1.6;
+    }
+    #route-result .rr-names { font-size: 11px; color: #9ca3af; margin-bottom: 6px; }
+    #route-result .rr-dist  { font-size: 20px; font-weight: 800; color: #facc15; }
+    #route-result .rr-time  { font-size: 13px; font-weight: 700; color: #34d399; }
+    #route-result .rr-note  { font-size: 10px; color: #6b7280; margin-top: 4px; }
+
+    /* ── Location list ── */
+    #sidebar-inner { overflow-y: auto; flex: 1; }
+    #sidebar-inner::-webkit-scrollbar { width: 4px; }
+    #sidebar-inner::-webkit-scrollbar-thumb { background: #fde68a; border-radius: 4px; }
+
+    .sidebar-heading {
+      padding: 10px 14px 4px;
+      font-size: 10px; font-weight: 800;
+      color: #92400e; text-transform: uppercase; letter-spacing: 1.2px;
+    }
+    .cat-header {
+      display: flex; align-items: center; gap: 8px;
+      padding: 9px 14px; background: #fef9c3;
+      border-bottom: 1px solid #fde68a;
+      cursor: pointer; user-select: none;
+      font-size: 12px; font-weight: 700; color: #1f2937;
+      transition: background 0.15s;
+    }
+    .cat-header:hover { background: #fef08a; }
+    .cat-count { margin-left: auto; font-size: 10px; color: #9ca3af; font-weight: 400; }
+    .cat-arrow { font-size: 10px; color: #d97706; }
+    .cat-items { display: none; border-bottom: 1px solid #fde68a; }
+    .cat-items.open { display: block; }
+    .loc-item {
+      display: flex; align-items: center; gap: 9px;
+      padding: 7px 14px 7px 26px; font-size: 12px;
+      color: #374151; cursor: pointer; transition: background 0.15s;
+    }
+    .loc-item:hover { background: #fef3c7; color: #92400e; }
+    .loc-dot { width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0; }
+
+    /* ── Map ── */
+    #map { flex: 1; }
+
+    /* ── Legend ── */
+    .map-legend {
+      background: #fefce8; border: 1.5px solid #fde68a;
+      border-radius: 8px; padding: 10px 14px;
+      font-family: 'Inter', sans-serif; font-size: 11px;
+      box-shadow: 0 2px 10px rgba(0,0,0,0.12);
+    }
+    .lg-title { font-weight: 800; font-size: 11px; color: #1f2937; margin-bottom: 6px; }
+    .lg-row { display: flex; align-items: center; gap: 6px; margin-bottom: 3px; color: #374151; }
+    .lg-dot { width: 9px; height: 9px; border-radius: 50%; flex-shrink: 0; }
+
+    /* ── Toast ── */
+    #toast {
+      position: fixed; bottom: 24px; left: 50%; transform: translateX(-50%);
+      background: #1f2937; color: #facc15; padding: 10px 20px;
+      border-radius: 20px; font-size: 12px; font-weight: 700;
+      font-family: 'Inter', sans-serif;
+      box-shadow: 0 4px 16px rgba(0,0,0,0.3);
+      z-index: 9999; opacity: 0;
+      transition: opacity 0.3s ease;
+      pointer-events: none;
+    }
+    #toast.show { opacity: 1; }
+  </style>
+</head>
+<body>
+
+  <!-- ══ HEADER ══ -->
+  <header class="bg-yellow-50 shadow-md flex justify-between items-center w-full px-8 sticky top-0 z-50"
+          style="height:64px;">
+    <div class="flex items-center space-x-2 logo-group" onclick="window.location.href='index.html'">
+      <img src="https://lh3.googleusercontent.com/geougc-cs/AB3l90BSfaL2gM8hxlr4htgMjs0pPri00c4cLTlGawd_VTrgpptqqj0WYtsw36I5_c9j_NA-Mzh3jwBK9h2S-c5QLovkqV__NveoGYR19tOlJGe9DMTLTtLvEPN0ytBScc4mdjhkj1mJ0Od_1qJt"
+           alt="NaviGo Logo" class="h-10 w-10 transition-transform duration-300">
+      <div class="flex flex-col leading-tight">
+        <h1 class="text-2xl font-bold text-gray-800 logo-text-primary transition-colors duration-300">NaviGo</h1>
+        <span class="text-xs text-gray-500">MUJ and GHS Campus Guide</span>
+      </div>
+    </div>
+    <nav class="flex items-center space-x-3">
+      <a href="index.html"
+         class="nav-link-glow px-4 py-2 border border-yellow-600 text-yellow-600 rounded-full text-sm font-semibold">Home</a>
+      <a href="map.html"
+         class="nav-link-glow px-4 py-2 bg-yellow-400 text-gray-900 border border-yellow-500 rounded-full text-sm font-semibold">Map</a>
+      <a href="https://v1.panoskin.com/?tour=5f1aef29f3c94e38a84263d8" target="_blank"
+         class="nav-link-glow px-4 py-2 border border-yellow-600 text-yellow-600 rounded-full text-sm font-semibold">3D</a>
+    </nav>
+  </header>
+
+  <!-- ══ BODY ══ -->
+  <div id="map-wrap">
+
+    <div id="sidebar">
+
+      <!-- Directions -->
+      <div id="route-box">
+        <div class="rbox-title">🗺️ Get Directions</div>
+        <label>From</label>
+        <select id="route-from"></select>
+        <label>To</label>
+        <select id="route-to"></select>
+        <button class="rbtn rbtn-go"    onclick="getRoute()">📍 Show Route</button>
+        <button class="rbtn rbtn-clear" onclick="clearRoute()">✕ Clear</button>
+        <div id="route-result">
+          <div class="rr-names" id="rr-names"></div>
+          <div class="rr-dist"  id="rr-dist">—</div>
+          <div class="rr-time"  id="rr-time">—</div>
+          <div class="rr-note">📐 Straight-line · 🚶 avg 5 km/h walking speed</div>
+        </div>
+      </div>
+
+      <!-- Location list -->
+      <div id="sidebar-inner">
+        <div class="sidebar-heading">Campus Locations</div>
+        <div id="location-list"></div>
+      </div>
+    </div>
+
+    <div id="map"></div>
+  </div>
+
+  <div id="toast"></div>
+
+  <script src="https://unpkg.com/leaflet/dist/leaflet.js"></script>
+  <script>
+
+  // ══ Campus bounds ══
+  var MUJ_BOUNDS = L.latLngBounds([26.8360, 75.5580], [26.8500, 75.5720]);
+
+  // Centre on the real middle of all verified markers
+  var map = L.map('map', {
+    center: [26.8420, 75.5640],
+    zoom: 17,
+    minZoom: 16,
+    maxZoom: 19,
+    maxBounds: MUJ_BOUNDS,
+    maxBoundsViscosity: 1.0
+  });
+
+  L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+    maxZoom: 19,
+    attribution: '© <a href="https://openstreetmap.org">OpenStreetMap</a>'
+  }).addTo(map);
+
+  L.rectangle(MUJ_BOUNDS, {
+    color: '#d97706', weight: 2, fill: false,
+    dashArray: '8 6', opacity: 0.45
+  }).addTo(map);
+
+  // ══ VERIFIED LOCATIONS (hardcoded from your CSV) ══
+  var categories = [
+    {
+      name: "🎓 Academic Blocks", color: "#2563eb",
+      locations: [
+        { id:"ab1",   name:"Academic Block 1 (AB1)",      lat:26.842481, lng:75.564469, desc:"Main academic building — classrooms & faculty offices" },
+        { id:"ab2",   name:"Academic Block 2 (AB2)",      lat:26.843083, lng:75.566293, desc:"IGBC Excellence Award building — labs & classrooms" },
+        { id:"ab3",   name:"Academic Block 3 (AB3)",      lat:26.843896, lng:75.563943, desc:"50 classrooms, 385-seat auditorium, library wing" },
+        { id:"admin", name:"Administrative Block (Dome)", lat:26.841506, lng:75.566014, desc:"Iconic dome — Registrar, VC office, admin" },
+      ]
+    },
+    {
+      name: "📚 Library", color: "#7c3aed",
+      locations: [
+        { id:"lib1", name:"Central Library",               lat:26.841438, lng:75.565209, desc:"2319 sq.m | 700 seats | 45 PCs | e-Granthalaya" },
+        { id:"lib2", name:"Faculty of Arts & Law Library", lat:26.843954, lng:75.564169, desc:"2000+ law books — law, arts & commerce" },
+        { id:"lib3", name:"Faculty of Design Library",     lat:26.841457, lng:75.565628, desc:"Architecture, interior design & fashion resources" },
+      ]
+    },
+    {
+      name: "🏠 Boys Hostel (GHS)", color: "#1d4ed8",
+      locations: [
+        { id:"b1", name:"Boys Block B1", lat:26.841602, lng:75.562956, desc:"Boys hostel block B1 — AC rooms, common room" },
+        { id:"b2", name:"Boys Block B2", lat:26.841985, lng:75.562141, desc:"Boys hostel block B2" },
+        { id:"b3", name:"Boys Block B3", lat:26.841565, lng:75.562431, desc:"Boys hostel block B3" },
+        { id:"b4", name:"Boys Block B4", lat:26.841364, lng:75.561948, desc:"Boys hostel block B4" },
+      ]
+    },
+    {
+      name: "🏠 Girls Hostel (GHS)", color: "#be185d",
+      locations: [
+        { id:"g1", name:"Girls Block G1", lat:26.840789, lng:75.563385, desc:"Girls hostel block G1 — secure AC accommodation" },
+        { id:"g2", name:"Girls Block G2", lat:26.840569, lng:75.562667, desc:"Girls hostel block G2" },
+        { id:"g3", name:"Girls Block G3", lat:26.840378, lng:75.562978, desc:"Girls hostel block G3" },
+        { id:"g4", name:"Girls Block G4", lat:26.840321, lng:75.562119, desc:"Girls hostel block G4" },
+        { id:"g5", name:"Girls Block G5", lat:26.839651, lng:75.562119, desc:"Girls hostel block G5" },
+      ]
+    },
+    {
+      name: "🍽️ Food & Dining", color: "#d97706",
+      locations: [
+        { id:"mess1", name:"Main Cafeteria / Old Mess", lat:26.843112, lng:75.565252, desc:"Multi-cuisine — Indian, Chinese, street food" },
+        { id:"mess2", name:"New Mess",                  lat:26.840329, lng:75.561808, desc:"Additional dining for hostel residents" },
+        { id:"ccd",   name:"Café Coffee Day (GHS)",     lat:26.840865, lng:75.561819, desc:"CCD kiosk inside GHS hostel" },
+        { id:"dom",   name:"Dominos (GHS)",             lat:26.841391, lng:75.562892, desc:"Dominos outlet inside GHS campus" },
+      ]
+    },
+    {
+      name: "⚽ Sports & Recreation", color: "#16a34a",
+      locations: [
+        { id:"grnd",  name:"Cricket / Football Ground",  lat:26.845446, lng:75.564169, desc:"Multipurpose — cricket, football, athletics" },
+        { id:"bball", name:"Basketball Courts",          lat:26.845924, lng:75.565370, desc:"Outdoor basketball courts" },
+        { id:"ten",   name:"Tennis & Badminton Courts",  lat:26.845054, lng:75.565993, desc:"Lawn tennis, badminton, squash" },
+        { id:"gym",   name:"Gymnasium (GHS)",            lat:26.841152, lng:75.561562, desc:"Fully equipped gym — dedicated coach" },
+        { id:"aud",   name:"Auditorium",                 lat:26.843389, lng:75.566025, desc:"385-seat auditorium & conference halls" },
+      ]
+    },
+    {
+      name: "🏥 Health & Services", color: "#dc2626",
+      locations: [
+        { id:"med",   name:"Medical Center (24x7)",  lat:26.841200, lng:75.562549, desc:"Resident doctors, ambulance, pharmacy" },
+        { id:"atm",   name:"ATM (Campus)",           lat:26.842645, lng:75.564984, desc:"SBI ATM inside campus" },
+        { id:"radio", name:"Radio Manipal 90.8 FM",  lat:26.842700, lng:75.564700, desc:"Student-run campus radio station" },
+      ]
+    },
+    {
+      name: "🚪 Gates & Entry", color: "#4b5563",
+      locations: [
+        { id:"gate1", name:"Main Gate",            lat:26.841440, lng:75.563836, desc:"Primary entrance — near GVK Toll Plaza, NH-8" },
+        { id:"under", name:"Pedestrian Underpass", lat:26.841965, lng:75.563149, desc:"Connects academic campus to GHS hostels under NH-8" },
+        { id:"park",  name:"Visitor Parking",      lat:26.843143, lng:75.567827, desc:"Visitor & staff parking near main gate" },
+      ]
+    }
+  ];
+
+  // ══ Icon factory ══
+  function makeIcon(color) {
+    return L.divIcon({
+      className: '',
+      html: `<div style="
+        width:26px;height:26px;
+        background:${color};
+        border:3px solid #fff;
+        border-radius:50% 50% 50% 0;
+        transform:rotate(-45deg);
+        box-shadow:0 2px 8px rgba(0,0,0,0.35);
+      "></div>`,
+      iconSize: [26,26], iconAnchor:[13,26], popupAnchor:[0,-28]
+    });
+  }
+
+  // ══ Build markers + sidebar ══
+  var allLocations = [];
+  var fromSel = document.getElementById('route-from');
+  var toSel   = document.getElementById('route-to');
+  var listEl  = document.getElementById('location-list');
+
+  categories.forEach(function(cat) {
+    var block  = document.createElement('div');
+    var header = document.createElement('div');
+    header.className = 'cat-header';
+    header.innerHTML = `${cat.name}<span class="cat-count">${cat.locations.length}</span><span class="cat-arrow">▸</span>`;
+
+    var items = document.createElement('div');
+    items.className = 'cat-items';
+    header.onclick = function() {
+      items.classList.toggle('open');
+      header.querySelector('.cat-arrow').textContent =
+        items.classList.contains('open') ? '▾' : '▸';
+    };
+
+    cat.locations.forEach(function(loc) {
+      var idx = allLocations.length;
+
+      var marker = L.marker([loc.lat, loc.lng], { icon: makeIcon(cat.color), title: loc.name })
+        .addTo(map)
+        .bindPopup(makePopup(loc, cat.color, idx));
+
+      allLocations.push({ id:loc.id, name:loc.name, lat:loc.lat, lng:loc.lng, marker:marker, color:cat.color });
+
+      fromSel.appendChild(new Option(loc.name, idx));
+      toSel.appendChild(new Option(loc.name, idx));
+
+      var item = document.createElement('div');
+      item.className = 'loc-item';
+      item.innerHTML = `<span class="loc-dot" style="background:${cat.color}"></span>${loc.name}`;
+      item.onclick = function() { map.setView([loc.lat,loc.lng],18); marker.openPopup(); };
+      items.appendChild(item);
+    });
+
+    block.appendChild(header);
+    block.appendChild(items);
+    listEl.appendChild(block);
+  });
+
+  if (toSel.options.length > 1) toSel.selectedIndex = 1;
+
+  function makePopup(loc, color, idx) {
+    return `<div style="font-family:'Inter',sans-serif;min-width:205px;padding:2px">
+      <div style="font-weight:800;font-size:13px;color:${color};margin-bottom:4px">${loc.name}</div>
+      <div style="font-size:12px;color:#555;line-height:1.4;margin-bottom:10px">${loc.desc}</div>
+      <div style="display:flex;gap:6px">
+        <button onclick="setRouteFrom(${idx})" style="
+          background:${color};color:#fff;border:none;padding:5px 10px;
+          border-radius:6px;cursor:pointer;font-size:11px;font-weight:700;
+          font-family:'Inter',sans-serif;">📍 From here</button>
+        <button onclick="setRouteTo(${idx})" style="
+          background:#1f2937;color:#facc15;border:none;padding:5px 10px;
+          border-radius:6px;cursor:pointer;font-size:11px;font-weight:700;
+          font-family:'Inter',sans-serif;">🏁 To here</button>
+      </div>
+    </div>`;
+  }
+
+  // ══ Routing ══
+  var routeLine   = null;
+  var routeDotA   = null;
+  var routeDotB   = null;
+  var routeDotMid = null;
+
+  function clearRoute() {
+    [routeLine, routeDotA, routeDotB, routeDotMid].forEach(function(l) {
+      if (l) map.removeLayer(l);
+    });
+    routeLine = routeDotA = routeDotB = routeDotMid = null;
+    document.getElementById('route-result').style.display = 'none';
+  }
+
+  function getRoute() {
+    var fi = parseInt(fromSel.value);
+    var ti = parseInt(toSel.value);
+    if (fi === ti) { showToast('⚠️ Choose two different locations'); return; }
+
+    var from = allLocations[fi];
+    var to   = allLocations[ti];
+    var fLL  = L.latLng(from.lat, from.lng);
+    var tLL  = L.latLng(to.lat,   to.lng);
+
+    clearRoute();
+
+    // Dashed line
+    routeLine = L.polyline([fLL, tLL], {
+      color:'#d97706', weight:4, opacity:0.9, dashArray:'10 8'
+    }).addTo(map);
+
+    // Origin dot
+    routeDotA = L.circleMarker(fLL, {
+      radius:7, fillColor: from.color, color:'#fff', weight:2, fillOpacity:1
+    }).addTo(map);
+
+    // Destination dot
+    routeDotB = L.circleMarker(tLL, {
+      radius:7, fillColor: to.color, color:'#fff', weight:2, fillOpacity:1
+    }).addTo(map);
+
+    // Midpoint dot
+    var midLL = L.latLng((fLL.lat+tLL.lat)/2, (fLL.lng+tLL.lng)/2);
+    routeDotMid = L.circleMarker(midLL, {
+      radius:5, fillColor:'#facc15', color:'#1f2937', weight:2, fillOpacity:1
+    }).addTo(map);
+
+    // Distance + walking time
+    var dist  = fLL.distanceTo(tLL);
+    var distStr = dist < 1000
+      ? Math.round(dist) + ' m'
+      : (dist/1000).toFixed(2) + ' km';
+    var mins = Math.round(dist / (5000/60));
+    var timeStr = mins < 1 ? '< 1 min walk' : mins + ' min walk';
+
+    document.getElementById('rr-names').textContent = from.name + '  →  ' + to.name;
+    document.getElementById('rr-dist').textContent  = distStr;
+    document.getElementById('rr-time').textContent  = '🚶 ' + timeStr;
+    document.getElementById('route-result').style.display = 'block';
+
+    map.fitBounds(routeLine.getBounds().pad(0.25));
+  }
+
+  function setRouteFrom(idx) {
+    fromSel.selectedIndex = idx;
+    map.closePopup();
+    showToast('📍 "From" → ' + allLocations[idx].name);
+  }
+  function setRouteTo(idx) {
+    toSel.selectedIndex = idx;
+    map.closePopup();
+    showToast('🏁 "To" → ' + allLocations[idx].name);
+  }
+
+  // ══ Legend ══
+  var legend = L.control({ position:'bottomright' });
+  legend.onAdd = function() {
+    var div = L.DomUtil.create('div','map-legend');
+    div.innerHTML = '<div class="lg-title">Legend</div>';
+    categories.forEach(function(cat) {
+      div.innerHTML += `<div class="lg-row"><span class="lg-dot" style="background:${cat.color}"></span>${cat.name}</div>`;
+    });
+    return div;
+  };
+  legend.addTo(map);
+
+  // ══ User location ══
+  var userMarker = null;
+  map.locate({ watch:true, enableHighAccuracy:true });
+  map.on('locationfound', function(e) {
+    if (!MUJ_BOUNDS.contains(e.latlng)) return;
+    if (userMarker) { userMarker.setLatLng(e.latlng); return; }
+    userMarker = L.circleMarker(e.latlng, {
+      radius:9, fillColor:'#facc15', color:'#1f2937', weight:3, fillOpacity:1
+    }).addTo(map).bindPopup('<b style="font-family:Inter,sans-serif">📍 You are here</b>');
+  });
+
+  // ══ Toast ══
+  var toastTimer = null;
+  function showToast(msg) {
+    var t = document.getElementById('toast');
+    t.textContent = msg;
+    t.classList.add('show');
+    if (toastTimer) clearTimeout(toastTimer);
+    toastTimer = setTimeout(function(){ t.classList.remove('show'); }, 2500);
+  }
+
+  </script>
+</body>
+</html>
